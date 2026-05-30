@@ -1,0 +1,17 @@
+{
+  "name": "Ze Spoonz",
+  "short_name": "Ze Spoonz",
+  "description": "Le guide secret des restos de la bande",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF9F5",
+  "theme_color": "#FAF9F5",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
