@@ -11,7 +11,10 @@ import RestaurantListView from './components/RestaurantListView';
 import RestaurantDrawer from './components/RestaurantDrawer';
 import FloatingBar from './components/FloatingBar';
 import SettingsView from './components/SettingsView';
+import GroupsView from './components/GroupsView';
+import ListesView from './components/ListesView';
 import { useRestaurants } from './hooks/useRestaurants';
+import { useGroups } from './hooks/useGroups';
 import { SessionVoteButton } from './components/SessionVote';
 
 const fullscreenFixed = {
@@ -57,8 +60,9 @@ export default function App() {
     return () => unsub();
   }, []);
 
-  // Restaurants — hook dédié, branché sur le user authentifié
+  // Restaurants & groupes
   const { restaurants } = useRestaurants(user);
+  const { groupes }     = useGroups(user);
 
   const handleProfileUpdate = useCallback((updatedProfile) => {
     setProfile(updatedProfile);
@@ -121,6 +125,28 @@ export default function App() {
           onBack={() => setView('map')}
           onLogout={handleLogout}
           onProfileUpdate={handleProfileUpdate}
+          onOpenGroups={() => setView('groups')}
+          onOpenListes={() => setView('listes')}
+        />
+      )}
+
+      {/* ── Vue GROUPES ── */}
+      {view === 'groups' && (
+        <GroupsView
+          user={user}
+          restaurants={restaurants}
+          onBack={() => setView('settings')}
+        />
+      )}
+
+      {/* ── Vue LISTES ── */}
+      {view === 'listes' && (
+        <ListesView
+          user={user}
+          groupes={groupes}
+          restaurants={restaurants}
+          onBack={() => setView('settings')}
+          onOpenRestaurant={setSelectedRestaurant}
         />
       )}
 
@@ -137,12 +163,12 @@ export default function App() {
       )}
 
       {/* ── SessionVoteButton ── */}
-{showFloatingBar && (
-  <SessionVoteButton
-    restaurants={restaurants}
-    visible={true}
-  />
-)}
+      {showFloatingBar && (
+        <SessionVoteButton
+          restaurants={restaurants}
+          visible={true}
+        />
+      )}
 
       {/* ── RestaurantDrawer ── */}
       <RestaurantDrawer
