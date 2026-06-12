@@ -1,143 +1,549 @@
+/* ==========================================================================
+   SPOONZ — Design System · Bistrot Chic
+   Stack : React + Vite + Tailwind CSS v4
+   ==========================================================================
+   Hiérarchie :
+     1. Imports (Google Fonts)
+     2. Variables CSS globales (:root)
+     3. Reset & base
+     4. Typographie globale
+     5. Layout racine (html / body / #root)
+     6. Composants utilitaires (Cards, Boutons, Panels)
+     7. Carte Leaflet — surcharges Spoonz
+     8. Google Places Autocomplete (pac-*)
+     9. Scrollbar (masquée globalement)
+   ========================================================================== */
+
+
+/* ─── 1. FONTS ─────────────────────────────────────────────────────────────
+   Recoleta Alt n'est pas sur Google Fonts → on la charge via un CDN tiers
+   (ex. Fontshare). Si tu l'as en local, remplace par @font-face.
+   Inter est chargé depuis Google Fonts.
+   ───────────────────────────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300;0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;1,14..32,400&display=swap');
+
+/* Import Tailwind v4 */
 @import "tailwindcss";
 
+/* ─── 2. VARIABLES GLOBALES ─────────────────────────────────────────────────
+   Toutes les couleurs, polices, ombres et rayons centralisés ici.
+   Tailwind étend ces mêmes valeurs dans tailwind.config.js.
+   ───────────────────────────────────────────────────────────────────────── */
 @theme {
-  --color-spoonz-yellow: #FBC205;
-  --color-spoonz-red: #C20505;
+  /* Palette Spoonz (harmonisée avec la demande) */
+  --color-primary:    #E6B325; /* Golden Saffron  — CTA, highlights          */
+  --color-accent:     #A63D30; /* Terracotta Earth — badges, hover actifs     */
+  --color-bg:         #FDFBF7; /* Warm Paper       — fond global              */
+  --color-surface:    #FFFFFF; /* Blanc pur         — cartes, modales         */
+  --color-map-sand:   #F2EFE9; /* Map Sand          — fond tuiles carte       */
+
+  --color-text-title: #2D2520; /* Deep Espresso    — H1–H6                   */
+  --color-text-body:  #5A5551; /* Soft Slate       — paragraphes, labels     */
+  --color-border:     #E8E4DC; /* Warm border      — séparateurs doux        */
+  --color-muted:      #9E9891; /* Gris chaud       — placeholders, meta      */
+
+  /* Polices */
+  --font-display: 'Recoleta Alt', serif;
+  --font-body:    'Inter', system-ui, sans-serif;
+
+  /* Rayons */
+  --radius-sm:   8px;
+  --radius-md:   16px;
+  --radius-lg:   24px;
+  --radius-xl:   32px;
+  --radius-pill: 9999px;
+
+  /* Ombres bistrot — diffuses, chaudes */
+  --shadow-card:   0 2px 8px rgba(45, 37, 32, 0.06),
+                   0 8px 24px rgba(45, 37, 32, 0.08);
+  --shadow-float:  0 4px 16px rgba(45, 37, 32, 0.10),
+                   0 16px 48px rgba(45, 37, 32, 0.12);
+  --shadow-popup:  0 10px 32px -4px rgba(45, 37, 32, 0.18);
+
+  /* Transitions */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-base: 200ms var(--ease-out-expo);
+}
+
+@font-face {
+  font-family: 'Recoleta Alt';
+  src: url('./assets/fonts/RecoletaAltBlack.woff2') format('woff2');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
 }
 
 :root {
-  --bg: #FAF9F5;
-  --surface: #FFFFFF;
-  --text-h: #1C1917;
-  --text: #57534E;
-  --border: #E7E5E4;
-  --code-bg: #F5F5F4;
-  --shadow: rgba(28, 25, 23, 0.05) 0 10px 15px -3px, rgba(28, 25, 23, 0.03) 0 4px 6px -2px;
-  --sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font: 16px/145% var(--sans);
-  letter-spacing: 0.15px;
+  /* Alias sémantiques (utilisables via var() partout) */
+  --bg:        var(--color-bg);
+  --surface:   var(--color-surface);
+  --text-h:    var(--color-text-title);
+  --text:      var(--color-text-body);
+  --border:    var(--color-border);
+  --shadow:    var(--shadow-card);
+
+  /* Legacy Spoonz (conservés pour compatibilité composants existants) */
+  --color-spoonz-yellow: var(--color-primary);
+  --color-spoonz-red:    var(--color-accent);
+
+  --code-bg: #F5F2ED;
+  --sans:    var(--font-body);
+  --mono:    ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* Rendu texte global */
+  font-size: 16px;
+  line-height: 1.6;
+  letter-spacing: 0.12px;
   color-scheme: light;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-html, body {
+
+/* ─── 3. RESET ──────────────────────────────────────────────────────────────
+   Box-model universel + suppression des marges par défaut.
+   ───────────────────────────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
   margin: 0;
   padding: 0;
-  width: 100%;
-  height: 100%;
-  height: -webkit-fill-available; 
-  overflow: hidden;
-  overscroll-behavior: none;
+}
+
+
+/* ─── 4. TYPOGRAPHIE GLOBALE ────────────────────────────────────────────────
+   Recoleta pour tous les titres, Inter pour le corps.
+   ───────────────────────────────────────────────────────────────────────── */
+body {
+  font-family: var(--font-body);
+  color: var(--text);
   background-color: var(--bg);
 }
 
-#root {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.leaflet-container {
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-}
-
-h1, h2, h3 {
-  font-family: var(--sans);
+/* Titres — police display + couleur deep espresso */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
   font-weight: 700;
   color: var(--text-h);
-  margin: 0;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
+
+h1 { font-size: clamp(2rem,    4vw, 3rem);    }
+h2 { font-size: clamp(1.5rem,  3vw, 2.25rem); }
+h3 { font-size: clamp(1.25rem, 2vw, 1.75rem); }
+h4 { font-size: 1.25rem; }
+h5 { font-size: 1.125rem; }
+h6 { font-size: 1rem; }
+
+p {
+  font-family: var(--font-body);
+  color: var(--text);
+  line-height: 1.65;
+}
+
+a {
+  color: var(--color-accent);
+  text-decoration: none;
+  transition: color var(--transition-base);
+}
+a:hover { color: var(--color-primary); }
 
 code {
   font-family: var(--mono);
-  font-size: 14px;
+  font-size: 0.875rem;
   padding: 2px 6px;
   background: var(--code-bg);
   border-radius: 4px;
   color: var(--text-h);
 }
 
-.glass-panel {
-  background: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.5);
+
+/* ─── 5. LAYOUT RACINE ──────────────────────────────────────────────────────
+   Conserve le comportement "plein écran" de la carte.
+   ───────────────────────────────────────────────────────────────────────── */
+html {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: transparent;
 }
 
-/* Customisation des popups Leaflet */
+body {
+  width: 100%;
+  height: 110%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+
+/* ─── 6. COMPOSANTS UTILITAIRES ─────────────────────────────────────────────
+
+   6a. Cards ──────────────────────────────────────────────────────────────── */
+
+/* Carte de base */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  transition: box-shadow var(--transition-base),
+              transform   var(--transition-base);
+}
+
+.card:hover {
+  box-shadow: var(--shadow-float);
+  transform: translateY(-2px);
+}
+
+/* Carte avec teinte chaude (warm paper) */
+.card-warm {
+  background: var(--bg);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+/* Carte compacte (chips, tags) */
+.card-sm {
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow: 0 1px 4px rgba(45, 37, 32, 0.07);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+/* ─── 6b. Glass panel (overlay flottant) ────────────────────────────────── */
+.glass-panel {
+  background: rgba(253, 251, 247, 0.88);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
+}
+
+/* ─── 6c. Boutons Premium ───────────────────────────────────────────────────
+
+   Bouton principal — Golden Saffron */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+
+  color: var(--color-text-title);
+  background: var(--color-primary);
+
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius-pill);
+  border: none;
+  cursor: pointer;
+
+  box-shadow: 0 2px 8px rgba(230, 179, 37, 0.35),
+              0 1px 2px rgba(45, 37, 32, 0.08);
+
+  transition: background   var(--transition-base),
+              box-shadow   var(--transition-base),
+              transform    var(--transition-base);
+}
+
+.btn-primary:hover {
+  background: #d4a41e; /* légèrement plus foncé */
+  box-shadow: 0 4px 16px rgba(230, 179, 37, 0.45);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 4px rgba(230, 179, 37, 0.3);
+}
+
+/* Bouton secondaire — Terracotta outline */
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+
+  color: var(--color-accent);
+  background: transparent;
+
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--color-accent);
+  cursor: pointer;
+
+  transition: background  var(--transition-base),
+              color       var(--transition-base),
+              transform   var(--transition-base);
+}
+
+.btn-secondary:hover {
+  background: var(--color-accent);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+/* Bouton ghost (transparent, surface hover) */
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--text-h);
+  background: transparent;
+
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border);
+  cursor: pointer;
+
+  transition: background  var(--transition-base),
+              border-color var(--transition-base),
+              transform   var(--transition-base);
+}
+
+.btn-ghost:hover {
+  background: rgba(45, 37, 32, 0.05);
+  border-color: rgba(45, 37, 32, 0.2);
+  transform: translateY(-1px);
+}
+
+/* Bouton icône circulaire */
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text-h);
+  cursor: pointer;
+
+  box-shadow: 0 1px 4px rgba(45, 37, 32, 0.08);
+  transition: box-shadow  var(--transition-base),
+              background  var(--transition-base),
+              transform   var(--transition-base);
+}
+
+.btn-icon:hover {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  box-shadow: 0 4px 12px rgba(230, 179, 37, 0.3);
+  transform: scale(1.05);
+}
+
+/* Badge / Tag */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-pill);
+  background: rgba(230, 179, 37, 0.15);
+  color: #8B6B0C;
+  border: 1px solid rgba(230, 179, 37, 0.3);
+}
+
+.badge-accent {
+  background: rgba(166, 61, 48, 0.1);
+  color: var(--color-accent);
+  border-color: rgba(166, 61, 48, 0.2);
+}
+
+
+/* ─── 7. LEAFLET — surcharges Spoonz ────────────────────────────────────────
+
+   7a. Conteneur de la carte
+   ───────────────────────────────────────────────────────────────────────── */
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  /* Teinte chaude sur les tuiles (blend mode) */
+  background-color: var(--color-map-sand);
+}
+
+/* Filtre doux sur les tuiles pour s'accorder à la palette chaude */
+.leaflet-tile-pane {
+  filter: saturate(0.92) brightness(1.02) sepia(0.06);
+}
+
+/* 7b. Popup Spoonz */
 .custom-spoonz-popup .leaflet-popup-content-wrapper {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(8px);
-  border-radius: 20px;
+  background: rgba(253, 251, 247, 0.97);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border-radius: var(--radius-xl);
   padding: 4px;
-  box-shadow: 0 10px 25px -5px rgba(28, 25, 23, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: var(--shadow-popup);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+}
+
+.custom-spoonz-popup .leaflet-popup-content {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--text);
+}
+
+.custom-spoonz-popup .leaflet-popup-tip-container {
+  filter: drop-shadow(0 4px 6px rgba(45, 37, 32, 0.12));
 }
 
 .custom-spoonz-popup .leaflet-popup-tip {
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(253, 251, 247, 0.97);
 }
 
-/* Google Places Autocomplete */
+/* Supprimer le contour bleu au clic sur le container */
+.leaflet-container:focus {
+  outline: none;
+}
+
+/* 7c. Contrôles (zoom, etc.) — style bistrot */
+.leaflet-control-zoom {
+  border: none !important;
+  box-shadow: var(--shadow-card) !important;
+  border-radius: var(--radius-md) !important;
+  overflow: hidden;
+}
+
+.leaflet-control-zoom a {
+  background: var(--surface) !important;
+  color: var(--text-h) !important;
+  border-bottom: 1px solid var(--border) !important;
+  font-weight: 600 !important;
+  line-height: 28px !important;
+  width: 36px !important;
+  height: 36px !important;
+  font-size: 18px !important;
+  transition: background var(--transition-base), color var(--transition-base);
+}
+
+.leaflet-control-zoom a:last-child {
+  border-bottom: none !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: var(--color-primary) !important;
+  color: var(--color-text-title) !important;
+}
+
+/* 7d. Attribution Leaflet — discrète */
+.leaflet-control-attribution {
+  background: rgba(253, 251, 247, 0.7) !important;
+  backdrop-filter: blur(8px);
+  font-size: 10px !important;
+  color: var(--color-muted) !important;
+  border-radius: 8px 0 0 0 !important;
+  padding: 2px 6px !important;
+}
+
+.leaflet-control-attribution a {
+  color: var(--color-muted) !important;
+}
+
+
+/* ─── 8. GOOGLE PLACES AUTOCOMPLETE ─────────────────────────────────────────
+   Surcharge des classes pac-* injectées par l'API Google Maps.
+   ───────────────────────────────────────────────────────────────────────── */
 .spoonz-autocomplete-container {
   width: 100%;
 }
 
-.spoonz-autocomplete-container::part(input) {
-  width: 100%;
-  padding: 12px 16px 12px 44px;
-  background-color: #fafaf9;
-  border: 2px solid #e7e5e4;
-  border-radius: 12px;
-  font-size: 14px;
-  font-family: inherit;
-  color: #0c0a09;
-  transition: all 0.2s ease;
-}
-
-.spoonz-autocomplete-container::part(input):focus {
-  outline: none;
-  border-color: #fbc205;
-  background-color: #ffffff;
-}
-
 .pac-container {
   z-index: 99999 !important;
-  border-radius: 16px !important;
-  border: 1px solid #e7e5e4 !important;
-  box-shadow: 0 12px 30px -4px rgba(28, 25, 23, 0.15) !important;
-  font-family: inherit !important;
-  margin-top: 4px !important;
+  background: var(--surface) !important;
+  border-radius: var(--radius-lg) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--shadow-float) !important;
+  font-family: var(--font-body) !important;
+  margin-top: 6px !important;
+  overflow: hidden;
+  /* Supprime le logo Google Maps */
 }
 
 .pac-item {
-  padding: 10px 14px !important;
-  font-size: 13px !important;
-  color: #1c1917 !important;
+  padding: 10px 16px !important;
+  font-size: 0.875rem !important;
+  font-family: var(--font-body) !important;
+  color: var(--text) !important;
   cursor: pointer;
-  border-bottom: 1px solid #f5f5f4 !important;
+  border-bottom: 1px solid var(--border) !important;
+  transition: background var(--transition-base);
+  line-height: 1.5 !important;
 }
 
-.pac-item:hover {
-  background-color: #fafaf9 !important;
+.pac-item:last-child {
+  border-bottom: none !important;
+}
+
+.pac-item:hover,
+.pac-item.pac-item-selected {
+  background-color: rgba(230, 179, 37, 0.08) !important;
 }
 
 .pac-item-query {
-  font-size: 14px !important;
+  font-size: 0.9375rem !important;
   font-weight: 700 !important;
-  color: #1c1917 !important;
+  color: var(--text-h) !important;
+  font-family: var(--font-body) !important;
 }
 
-.hdpi .pac-logo:after {
+.pac-matched {
+  color: var(--color-accent) !important;
+  font-weight: 700 !important;
+}
+
+/* Masquer le logo Google (HDPI) */
+.hdpi .pac-logo::after,
+.pac-logo::after {
   display: none !important;
 }
 
-/* Masquage scrollbars */
-::-webkit-scrollbar { display: none; }
-* { scrollbar-width: none; -ms-overflow-style: none; }
+
+/* ─── 9. SCROLLBAR — masquée globalement ────────────────────────────────── */
+::-webkit-scrollbar {
+  display: none;
+}
+
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}

@@ -21,14 +21,12 @@ export default function CompleteProfile({ onComplete }) {
     try {
       const user = auth.currentUser;
 
-      // Met à jour le displayName Firebase Auth
       await updateProfile(user, { displayName: name });
 
-      // Crée le document dans Firestore
       await setDoc(doc(db, 'utilisateurs', user.uid), {
         uid: user.uid,
         displayName: name,
-        displayNameLower: name.toLowerCase(), // pour la recherche
+        displayNameLower: name.toLowerCase(),
         email: user.email,
         photoURL: user.photoURL ?? null,
         createdAt: serverTimestamp(),
@@ -44,7 +42,21 @@ export default function CompleteProfile({ onComplete }) {
   };
 
   return (
-    <div style={{ minHeight: '100dvh' }} className="w-full flex flex-col items-center justify-center p-4 bg-[var(--bg)]">
+    /* ✅ CORRECTION : aligné sur la même stratégie fixed+inset:0 que les autres vues */
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 16,
+        background: 'var(--bg)',
+        overflowY: 'auto',
+        boxSizing: 'border-box',
+      }}
+    >
       <img
         src="https://i.imgur.com/5sBmleo.png"
         alt="Ze Spoonz Logo"

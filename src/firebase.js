@@ -9,6 +9,7 @@ import {
 } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getStorage } from 'firebase/storage';
+import { getDatabase } from 'firebase/database';
 
 
 // Remplace cet objet par tes propres clés récupérées sur ta console Firebase
@@ -29,6 +30,7 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const googleProvider = new GoogleAuthProvider();
 export const storage = getStorage(app);
+export const rtdb = getDatabase(app);
 
 // Petits helpers d'authentification bien pratiques
 export { signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut };

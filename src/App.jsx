@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { auth, db } from './firebase';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
-import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 import Auth from './Auth';
 import CompleteProfile from './CompleteProfile';
 import OnboardingModal from './components/OnboardingModal';
@@ -12,20 +11,16 @@ import RestaurantListView from './components/RestaurantListView';
 import RestaurantDrawer from './components/RestaurantDrawer';
 import FloatingBar from './components/FloatingBar';
 import SettingsView from './components/SettingsView';
+import { useRestaurants } from './hooks/useRestaurants';
+import { SessionVoteButton } from './components/SessionVote';
 
-// Sorti du composant pour éviter les re-calculs et figer le plein écran absolu
-const fullscreenFixed = { 
-  position: 'absolute', 
-  top: 0, 
-  left: 0, 
-  right: 0,
-  bottom: 0,
-  width: '100%', 
-  height: '100%',
-  overflow: 'hidden'
+const fullscreenFixed = {
+  position: 'absolute',
+  top: 0, left: 0, right: 0, bottom: 0,
+  width: '100%', height: '100%',
+  overflow: 'hidden',
 };
 
-// Extrait du composant maître pour éviter de casser le cycle de rendu React
 const LoadingScreen = () => (
   <div style={{ ...fullscreenFixed, background: 'var(--bg)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
     <Loader2 className="w-10 h-10 text-spoonz-yellow animate-spin mb-4" />
@@ -34,13 +29,12 @@ const LoadingScreen = () => (
 );
 
 export default function App() {
-  const [user, setUser]               = useState(null);
-  const [profile, setProfile]     = useState(undefined);
-  const [loading, setLoading]     = useState(true);
-  const [restaurants, setRestaurants] = useState([]);
+  const [user, setUser]       = useState(null);
+  const [profile, setProfile] = useState(undefined);
+  const [authLoading, setAuthLoading] = useState(true);
 
-  const [view, setView] = useState('map');
-  const [modal, setModal] = useState(null);
+  const [view, setView]                       = useState('map');
+  const [modal, setModal]                     = useState(null);
   const [selectedRestaurant, setSelectedRestaurant] = useState(null);
 
   // Auth
@@ -58,21 +52,13 @@ export default function App() {
       } else {
         setProfile(undefined);
       }
-      setLoading(false);
+      setAuthLoading(false);
     });
     return () => unsub();
   }, []);
 
-  // Restaurants
-  useEffect(() => {
-    if (!user) return;
-    const q = query(collection(db, 'restaurants'), orderBy('createdAt', 'desc'));
-    const unsub = onSnapshot(q,
-      snap => setRestaurants(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
-      err  => console.error('Firestore :', err)
-    );
-    return () => unsub();
-  }, [user]);
+  // Restaurants — hook dédié, branché sur le user authentifié
+  const { restaurants } = useRestaurants(user);
 
   const handleProfileUpdate = useCallback((updatedProfile) => {
     setProfile(updatedProfile);
@@ -83,7 +69,7 @@ export default function App() {
     catch (e) { console.error('Erreur déconnexion :', e); }
   };
 
-  if (loading)               return <LoadingScreen />;
+  if (authLoading)           return <LoadingScreen />;
   if (!user)                 return <div style={fullscreenFixed}><Auth /></div>;
   if (profile === null)      return <div style={fullscreenFixed}><CompleteProfile onComplete={(p) => setProfile(p)} /></div>;
   if (profile === undefined) return <LoadingScreen />;
@@ -91,9 +77,8 @@ export default function App() {
   const showFloatingBar = view === 'map' || view === 'list';
 
   return (
-    // Remplacement du fragment <> par un conteneur physique absolu pour forcer iOS
     <div style={fullscreenFixed}>
-      
+
       {/* ── Vue MAP ── */}
       <div style={{
         ...fullscreenFixed,
@@ -116,7 +101,7 @@ export default function App() {
           ...fullscreenFixed,
           background: 'var(--bg, #fafaf9)',
           paddingTop: 'calc(env(safe-area-inset-top, 0px) + 70px)',
-          paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 80px)', // Ajout d'un dégagement pour la FloatingBar
+          paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 80px)',
           overflowY: 'auto',
           overflowX: 'visible',
           zIndex: 10,
@@ -151,10 +136,19 @@ export default function App() {
         />
       )}
 
+      {/* ── SessionVoteButton ── */}
+{showFloatingBar && (
+  <SessionVoteButton
+    restaurants={restaurants}
+    visible={true}
+  />
+)}
+
       {/* ── RestaurantDrawer ── */}
       <RestaurantDrawer
         restaurant={selectedRestaurant}
         onClose={() => setSelectedRestaurant(null)}
+        onAddNote={(r) => setModal({ mode: 'add_note', restaurant: r })}
       />
 
       <OnboardingModal />
